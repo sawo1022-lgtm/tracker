@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Daily Tracker</title>
+<meta name="theme-color" content="#111111"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tracker">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--tx:#1a1a1a;--mu:#777;--bd:#e2e2de;--ac:#2f6fed;--ok:#2e9b5a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111;--card:#1c1c1e;--tx:#eee;--mu:#999;--bd:#333;--ac:#6b9bff;--ok:#4cc380}}
+:root[data-theme="dark"]{--bg:#111;--card:#1c1c1e;--tx:#eee;--mu:#999;--bd:#333;--ac:#6b9bff;--ok:#4cc380}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding-bottom:70px}
+#v{max-width:600px;margin:0 auto;padding:10px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+input,textarea,select,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:8px;min-width:0}
+textarea{width:100%;min-height:60px;margin:4px 0}
+button{cursor:pointer;background:var(--card)}button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.r{display:flex;gap:6px;align-items:center;margin:4px 0}.g{flex:1}.r input{flex:1;width:0}
+.set{display:grid;grid-template-columns:20px 1fr 1fr 1fr 32px;gap:5px;margin:4px 0;align-items:center}.set .n{grid-column:2/5}.set span{color:var(--mu);font-size:12px}
+.ex{border-top:1px solid var(--bd);padding-top:8px;margin-top:8px}
+.chk{display:flex;gap:10px;align-items:center;padding:7px 0}.chk input{width:22px;height:22px;flex:none}
+.mu{color:var(--mu);font-size:13px}.tot{display:flex;justify-content:space-between;font-weight:600;margin-top:6px}
+.tag{display:inline-block;padding:2px 9px;border-radius:20px;color:#fff;font-size:12px;font-weight:600}
+.Bulk{background:#2e9b5a}.Cut{background:#e0762b}.Maintenance{background:#2f6fed}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 4px;color:var(--mu)}.nav .on{color:var(--ac);font-weight:700}
+.ph{display:flex;gap:6px;overflow-x:auto}.ph img{height:90px;border-radius:8px}
+.mo{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;font-size:10px;text-align:center;margin:6px 0}.mo div{padding:8px 0;border-radius:4px;background:var(--bd);color:#fff}
+.hi{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--bd);cursor:pointer}
+.u{position:relative}.u input{width:100%;padding-right:30px}.u i{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--mu);font-style:normal;pointer-events:none}
+.r .u{flex:1}.r .u input{width:100%;flex:none}
+.dd{border:1px solid var(--bd);border-radius:9px;margin-top:4px;overflow:hidden}.dd div{padding:9px;border-top:1px solid var(--bd);cursor:pointer;font-size:14px}.dd div:first-child{border-top:0}
+#sc{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:50;display:none;padding:16px;overflow:auto}#sc>div{max-width:420px;margin:0 auto}
+</style></head><body><div id="st" class="mu" style="text-align:center;padding:6px">Connecting…</div><div id="lg" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:60;padding:24px;overflow:auto"><div style="max-width:360px;margin:40px auto"><h2 style="margin:0 0 4px">Daily Tracker</h2><div class=mu style="margin-bottom:14px">Sign in to sync your data</div><input id=em type=email autocomplete=username placeholder=Email style="width:100%;margin:4px 0"><input id=pw type=password autocomplete=current-password placeholder=Password style="width:100%;margin:4px 0"><button class=p style="width:100%;margin-top:8px" onclick="signIn()">Sign in</button><div id=lm class=mu style="margin-top:10px"></div></div></div><div id="v"></div><div id="sc"></div>
+<div class="nav"><button data-t="t">Today</button><button data-t="h">History</button><button data-t="p">Phases</button><button data-t="g">Go-To</button></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const K=2.20462,$=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const e=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(x){return null}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const norm=d=>Object.assign({bw:{k:'',l:''},wake:'',chk:{},sup:[],food:[],wu:'',ex:[],ref:{d:'',w:'',p:''},sch:[],ph:[]},d||{});
+let cur=today(),tab='t',day=norm(ld('d:'+cur)),uid=null,DB=null,idx={},idxOK=false,cfgOK=false,ok=false,touched=false,tmr=null,pend={},sb=null,email='',dirty=ld('dirty')||{};
+let cfg=Object.assign({chk:['Pee / poop','Weigh myself','Pray / reflect','Take creatine / medication','Organize room / make bed'],go:{},ph:[],pr:[]},ld('cfg')||{});
+const st=t=>{const x=$('#st');if(x)x.textContent=t};
+const dp=id=>`data/users/${uid}/${id}`,clean=o=>JSON.parse(JSON.stringify(o)),dk=d=>'d'+d.replace(/-/g,'');
+const sum=x=>[x.bw.k||'',Math.round(x.food.reduce((a,f)=>a+(+f.k||0),0)),x.ex.length];
+function flush(){tmr=null;if(!DB)return;const o=pend;pend={};if(!Object.keys(o).length)return;st('Saving…');
+ Promise.all(Object.keys(o).map(id=>DB.doc(dp(id)).set(o[id]).then(()=>{delete dirty[id];sv('dirty',dirty)}))).then(()=>st('☁ Saved to your account'),()=>{for(const id in o)if(!(id in pend))pend[id]=o[id];st('⚠ Not synced yet (saved on this device)');clearTimeout(tmr);tmr=setTimeout(flush,20000)})}
+function q(id,o){if(!DB)return;pend[id]=clean(o);clearTimeout(tmr);tmr=setTimeout(flush,700)}
+function save(){touched=true;sv('d:'+cur,day);dirty['d-'+cur]=1;sv('dirty',dirty);if(ok){q('d-'+cur,day);if(idxOK){idx[dk(cur)]=sum(day);q('idx',{m:idx})}}}
+function csave(){sv('cfg',cfg);dirty.cfg=1;sv('dirty',dirty);if(cfgOK)q('cfg',cfg)}
+addEventListener('visibilitychange',()=>{if(document.hidden&&tmr){clearTimeout(tmr);flush()}});
+async function pushAll(){for(const k of Object.keys(localStorage).filter(k=>k.startsWith('d:'))){const d=k.slice(2),x=norm(ld(k));idx[dk(d)]=sum(x);await DB.doc(dp('d-'+d)).set(clean(x))}
+ await DB.doc(dp('cfg')).set(clean(cfg));await DB.doc(dp('idx')).set({m:idx})}
+async function loadDay(d){try{const r=await DB.doc(dp('d-'+d)).get();if(d!=cur)return;
+ if(!r.exists&&r.metadata&&r.metadata.fromCache){st('⚠ Offline (saved on this device)');return}
+ const dy=dirty['d-'+d];if(r.exists&&!touched&&!dy)day=norm(clean(r.data()));ok=true;sv('d:'+d,day);if(dy){q('d-'+d,day);if(idxOK){idx[dk(d)]=sum(day);q('idx',{m:idx})}}st('☁ Synced')}catch(x){st('⚠ Offline (saved on this device)')}}
+async function boot(){try{st('Syncing…');const c=await DB.doc(dp('cfg')).get(),i=await DB.doc(dp('idx')).get();
+ if((!c.exists&&c.metadata&&c.metadata.fromCache)||(!i.exists&&i.metadata&&i.metadata.fromCache)){st('⚠ Offline (saved on this device)');return}
+ if(c.exists&&!dirty.cfg)cfg=Object.assign(cfg,clean(c.data()));if(i.exists)idx=clean(i.data().m||{});
+ cfgOK=idxOK=true;if(!c.exists){st('Uploading your existing data…');await pushAll()}else if(dirty.cfg)q('cfg',cfg);
+ for(const id of Object.keys(dirty)){if(id.startsWith('d-')&&id!='d-'+cur){const d=id.slice(2),x=norm(ld('d:'+d));q(id,x);idx[dk(d)]=sum(x);q('idx',{m:idx})}}
+ await loadDay(cur);if(ok&&!touched)draw()}catch(x){st('⚠ Offline (saved on this device)')}}
+function mkDB(c,u){return{doc:path=>{const id=path.replace(`data/users/${u}/`,'');return{
+ async get(){const{data,error}=await c.from('docs').select('data').eq('id',id).maybeSingle();if(error)throw error;return{exists:!!data,data:()=>data?data.data:undefined,metadata:{fromCache:false}}},
+ async set(v){const{error}=await c.from('docs').upsert({user_id:u,id,data:v});if(error)throw error},
+ async delete(){const{error}=await c.from('docs').delete().eq('id',id);if(error)throw error}}}}}
+async function init(first){if(first!==0)nav();
+ if(!window.supabase||!window.SB_URL||SB_URL.includes('YOUR-')){st('Not configured yet: edit config.js');return}
+ try{sb=sb||supabase.createClient(SB_URL,SB_KEY);const{data}=await sb.auth.getSession();if(data&&data.session){uid=data.session.user.id;email=data.session.user.email||''}}catch(x){}
+ if(!uid){if(!navigator.onLine){st('Offline (saved on this device)');return}$('#lg').style.display='block';st('Signed out');return}
+ DB=mkDB(sb,uid);return boot()}
+async function signIn(){const m=$('#lm');m.textContent='Signing in…';
+ try{const{data,error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(error)throw error;uid=data.user.id;email=data.user.email||'';$('#lg').style.display='none';DB=mkDB(sb,uid);boot()}catch(x){m.textContent='Could not sign in: '+(x.message||'check your email and password')}}
+async function out(){try{await sb.auth.signOut()}catch(x){}location.reload()}
+const acct=()=>card('Account',`<div class=mu>${e(email)||'Not signed in'}</div><button onclick="out()">Sign out</button>`);
+addEventListener('online',()=>{if(!DB)init(0);else{if(!cfgOK)boot();flush()}});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+function walk(o,p){const a=p.split('.');for(let i=0;i<a.length-1;i++)o=o[a[i]];return [o,a[a.length-1]]}
+function S(p,v){const[o,k]=walk(day,p);o[k]=v;save()}
+function C(p,v){const[o,k]=walk(cfg,p);o[k]=v;csave()}
+function KG(p,el,u){const[o,k]=walk(day,p),w=o[k]||(o[k]={}),v=parseFloat(el.value),t=u=='k'?'l':'k',row=el.closest('.set,.r');w[u]=el.value;
+ if(!isNaN(v)){w[t]=(u=='k'?v*K:v/K).toFixed(1);row.querySelector('[data-u='+t+']').value=w[t]}
+ else if(el.value===''){w[t]='';row.querySelector('[data-u='+t+']').value=''}save()}
+function del(p,i,root){const[o,k]=walk(root?cfg:day,p);o[k].splice(i,1);if(root&&p=='ph')prSel=null;root?csave():save();draw()}
+function add(p,v){const[o,k]=walk(day,p);o[k].push(v);save();draw()}
+function go(d){if(!d)return;cur=d;day=norm(ld('d:'+d));touched=false;ok=false;draw();if(DB&&cfgOK)loadDay(d).then(()=>{if(d==cur&&ok&&!touched)draw()})}
+function shift(n){const d=new Date(cur+'T12:00');d.setDate(d.getDate()+n);go(d.toISOString().slice(0,10))}
+function phaseOn(d){return cfg.ph.find(p=>p.s<=d&&(!p.e||d<=p.e))}
+const card=(t,b)=>`<div class=c><h3>${t}</h3>${b}</div>`;
+const wInp=(p,w)=>`<div class=r><input type=number inputmode=decimal data-u=k placeholder=kg value="${e(w.k)}" oninput="KG('${p}',this,'k')"><input type=number inputmode=decimal data-u=l placeholder=lb value="${e(w.l)}" oninput="KG('${p}',this,'l')"></div>`;
+
+let SM=null,h5=null,prSel=null,fres=[],lastQ='';
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],fd=d=>`${MN[+d.slice(5,7)-1]} ${+d.slice(8)}, ${d.slice(0,4)}`;
+const COMMON=`Egg, large|72|6|0.4|5
+Egg whites, 3 large|52|11|0.7|0.2
+Chicken breast, 100g cooked|165|31|0|3.6
+Ground beef 90%, 100g cooked|217|26|0|12
+Sirloin steak, 100g cooked|206|27|0|10
+Salmon, 100g cooked|208|20|0|13
+Tuna, 1 can|120|26|0|1
+White rice, 1 cup cooked|205|4.3|45|0.4
+Pasta, 1 cup cooked|220|8|43|1.3
+Oats, 40g dry|150|5|27|2.5
+Bread, 1 slice|80|4|14|1
+Bagel|270|10|53|1.5
+Tortilla, flour|140|4|24|3
+Potato, medium|160|4|37|0.2
+Sweet potato, medium|103|2.3|24|0.2
+Banana, medium|105|1.3|27|0.4
+Apple, medium|95|0.5|25|0.3
+Avocado, half|120|1.5|6|11
+Broccoli, 1 cup|55|3.7|11|0.6
+Whole milk, 1 cup|150|8|12|8
+Greek yogurt nonfat, 170g|100|17|6|0.7
+Cottage cheese, 1 cup|180|25|8|5
+Cheddar cheese, 28g|113|7|0.4|9
+Whey protein, 1 scoop|120|24|3|1.5
+Peanut butter, 2 tbsp|190|7|7|16
+Almonds, 28g|164|6|6|14
+Olive oil, 1 tbsp|119|0|0|13.5`.split('\n').map(l=>{const a=l.split('|');return{n:a[0],k:+a[1],p:+a[2],c:+a[3],f:+a[4]}});
+const foodSearch=()=>`<div class=r><input id=fs class=g placeholder="Search foods…" oninput="fsq(this.value)"><button onclick="scan()">📷 Scan</button></div><div id=fr></div>`;
+const dd=()=>{const r=$('#fr');if(r)r.innerHTML='<div class=dd>'+fres.map((f,i)=>`<div onclick="pickF(${i})">${f.s}${e(f.n)} <span class=mu>${f.k}kcal P${f.p} C${f.c} F${f.f}</span></div>`).join('')+'</div>'};
+const offF=p=>{if(!p||!p.product_name)return null;const n=p.nutriments||{},sv_=p.serving_size&&n['energy-kcal_serving']!=null,x=sv_?'_serving':'_100g',r1=v=>+(+v||0).toFixed(1);
+ return{n:((p.brands||'').split(',')[0]+' '+p.product_name).trim()+(sv_?` (${p.serving_size})`:' (100g)'),k:Math.round(n['energy-kcal'+x]||0),p:r1(n['proteins'+x]),c:r1(n['carbohydrates'+x]),f:r1(n['fat'+x]),b:p.code}};
+let offT=null;
+function fsq(v){lastQ=v.trim();const x=lastQ.toLowerCase();if(!x){fres=[];dd();return}
+ fres=[...(cfg.foods||[]).filter(f=>f.n.toLowerCase().includes(x)).map(f=>({...f,s:'★ '})),...COMMON.filter(f=>f.n.toLowerCase().includes(x)).map(f=>({...f,s:''}))].slice(0,8);dd();
+ clearTimeout(offT);const q0=lastQ;if(q0.length<3||!navigator.onLine)return;
+ offT=setTimeout(async()=>{try{const j=await(await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q0)+'&search_simple=1&action=process&json=1&page_size=6&fields=product_name,brands,nutriments,serving_size,code')).json();
+  if(q0!==lastQ)return;const m=(j.products||[]).map(offF).filter(Boolean).map(f=>({...f,s:'🌐 '}));if(m.length){fres=[...fres,...m];dd()}}catch(x){}},450)}
+const pickF=i=>{const f=fres[i];add('food',{m:'Other',n:f.n,k:f.k,p:f.p,c:f.c,f:f.f})};
+async function estF(){const r=$('#fr');r.innerHTML='<div class=dd><div>Estimating…</div></div>';
+ try{const j=await SM.json('Estimate nutrition for one typical serving of: '+JSON.stringify(lastQ)+'. Reply with JSON only: {"n":"short name with serving size","k":kcal,"p":protein g,"c":carbs g,"f":fat g}. Numbers only for k,p,c,f.');
+  add('food',{m:'Other',n:(j.n||lastQ)+' (est.)',k:Math.round(j.k)||'',p:Math.round(j.p)||'',c:Math.round(j.c)||'',f:Math.round(j.f)||''})}
+ catch(x){r.innerHTML='<div class=dd><div>Couldn’t estimate. Try again or enter it manually.</div></div>'}}
+function saveF(i){const f=day.food[i];if(!f.n)return;const L=cfg.foods=cfg.foods||[],v={n:f.n,k:+f.k||0,p:+f.p||0,c:+f.c||0,f:+f.f||0},o=L.find(x=>x.n==f.n&&!x.b);o?Object.assign(o,v):L.push(v);csave();st('★ Saved to your foods')}
+function stopSc(cb){if(h5){const h=h5;h5=null;h.stop().then(cb,cb)}else cb()}
+const closeSc=()=>stopSc(()=>{const o=$('#sc');o.style.display='none';o.innerHTML=''});
+function scan(){const o=$('#sc');o.style.display='block';o.innerHTML=`<div><div class=c><b>Scan barcode</b><div id=rd style="width:100%;margin-top:8px"></div><div id=sm class=mu>Starting camera…</div><div class=r><input id=bc placeholder="or type the barcode number" inputmode=numeric><button onclick="gotCode($('#bc').value)">Go</button></div><button onclick="closeSc()">Close</button></div></div>`;
+ const run=()=>{h5=new Html5Qrcode('rd');h5.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:140}},c=>gotCode(c),()=>{}).then(()=>{$('#sm').textContent='Point at the barcode'}).catch(()=>{h5=null;$('#sm').textContent='Camera not available here. Type the number below.'})};
+ if(window.Html5Qrcode)run();else{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';t.onload=run;t.onerror=()=>{$('#sm').textContent='Scanner failed to load. Type the number below.'};document.head.appendChild(t)}}
+function gotCode(c){c=String(c||'').replace(/[^\w-]/g,'');if(!c)return;const f=(cfg.foods||[]).find(x=>x.b==c);
+ stopSc(async()=>{if(f){closeSc();add('food',{m:'Other',n:f.n,k:f.k,p:f.p,c:f.c,f:f.f});return}
+ let off=null;try{if(navigator.onLine){const j=await(await fetch('https://world.openfoodfacts.org/api/v2/product/'+c+'.json?fields=product_name,brands,nutriments,serving_size,code')).json();if(j.status==1)off=offF(j.product)}}catch(x){}
+ if(off){closeSc();(cfg.foods=cfg.foods||[]).push({b:c,n:off.n,k:off.k,p:off.p,c:off.c,f:off.f});csave();add('food',{m:'Other',n:off.n,k:off.k,p:off.p,c:off.c,f:off.f});return}
+ const o=$('#sc');o.style.display='block';o.innerHTML=`<div><div class=c><b>New barcode ${c}</b><div class=mu>Enter it once from the label. It's remembered next time.</div><input id=nn placeholder="Food name" style="width:100%;margin:6px 0"><div class=r><input id=nk placeholder=kcal inputmode=decimal><input id=np placeholder=P inputmode=decimal><input id=nc placeholder=C inputmode=decimal><input id=nf placeholder=F inputmode=decimal></div><div class=r><button class=p onclick="saveBc('${c}')">Save & add</button><button onclick="closeSc()">Cancel</button></div></div></div>`})}
+function saveBc(c){const v={b:c,n:$('#nn').value||'Food '+c,k:+$('#nk').value||0,p:+$('#np').value||0,c:+$('#nc').value||0,f:+$('#nf').value||0};(cfg.foods=cfg.foods||[]).push(v);csave();closeSc();add('food',{m:'Other',n:v.n,k:v.k,p:v.p,c:v.c,f:v.f})}
+function today_(){
+ const ph=phaseOn(cur),dow=new Date(cur+'T12:00').getDay(),g=cfg.go[dow]||{};
+ let h=`<div class=c><div style="font-size:22px;font-weight:700">${new Date(cur+'T12:00').toLocaleDateString('en-US',{weekday:'long'})}</div><div class=r><button onclick="shift(-1)">‹</button><input type=date class=g value="${cur}" onchange="go(this.value)"><button onclick="shift(1)">›</button></div>
+ ${ph?`<span class="tag ${ph.t}">${ph.t}</span> <span class=mu>${e(ph.n).slice(0,120)}</span>`:'<span class=mu>No phase set (see Phases tab)</span>'}</div>`;
+ h+=card('Morning routine',cfg.chk.map((c,i)=>`<label class=chk><input type=checkbox ${day.chk[i]?'checked':''} onchange="S('chk.${i}',this.checked)">${e(c)}</label>`).join(''));
+ h+=card('Weight',wInp('bw',day.bw));
+ h+=card('Schedule',`<div class=r><span class=mu>Woke up</span><input type=time value="${e(day.wake)}" oninput="S('wake',this.value)"></div>`+
+  day.sch.map((s,i)=>`<div class=r><input type=time style="flex:0 0 105px" value="${e(s.t)}" oninput="S('sch.${i}.t',this.value)"><input value="${e(s.n)}" placeholder="What I did" oninput="S('sch.${i}.n',this.value)"><button onclick="del('sch',${i})">✕</button></div>`).join('')+
+  `<button onclick="add('sch',{t:'',n:''})">+ Add</button>`);
+ h+=card('Supplements / medication',day.sup.map((s,i)=>`<div class=r><input value="${e(s.n)}" placeholder="Adderall" oninput="S('sup.${i}.n',this.value)"><input style="flex:0 0 80px" value="${e(s.d)}" placeholder="30mg" oninput="S('sup.${i}.d',this.value)"><input type=time style="flex:0 0 100px" value="${e(s.t)}" oninput="S('sup.${i}.t',this.value)"><button onclick="del('sup',${i})">✕</button></div>`).join('')+`<button onclick="add('sup',{n:'',d:'',t:''})">+ Add</button>`);
+ const T=day.food.reduce((a,f)=>{for(const k of 'kpcf')a[k]+=+f[k]||0;return a},{k:0,p:0,c:0,f:0});
+ h+=card('Food & macros',foodSearch()+day.food.map((f,i)=>`<div class=r><select onchange="S('food.${i}.m',this.value)">${['Pre-workout','Post-workout','Other'].map(m=>`<option ${f.m==m?'selected':''}>${m}</option>`).join('')}</select><input class=g value="${e(f.n)}" placeholder="Food" oninput="S('food.${i}.n',this.value)"><button onclick="saveF(${i})">💾</button><button onclick="del('food',${i})">✕</button></div>
+ <div class=r>${['k:kcal','p:P','c:C','f:F'].map(x=>{const[k,l]=x.split(':');return `<input type=number inputmode=decimal placeholder=${l} value="${e(f[k])}" oninput="S('food.${i}.${k}',this.value);tot()">`}).join('')}</div>`).join('')+
+  `<button onclick="add('food',{m:'Other',n:'',k:'',p:'',c:'',f:''})">+ Add food</button><div class=tot id=tot></div>`);
+ h+=card('Workout',`<div class=r><button onclick="loadGo()">Load go-to for today</button></div>${g.l||g.w?`<div class=mu>Go-to: ${e(g.l||g.w).slice(0,100)}</div>`:''}
+ <textarea placeholder="Warmup" oninput="S('wu',this.value)">${e(day.wu)}</textarea>`+
+ day.ex.map((x,i)=>`<div class=ex><div class=r><input class=g value="${e(x.n)}" placeholder="Exercise" oninput="S('ex.${i}.n',this.value)"><button onclick="del('ex',${i})">✕</button></div>`+
+  x.s.map((s,j)=>`<div class=set><span>${j+1}</span><div class=u><input data-u=k placeholder=kg value="${e(s.k)}" oninput="KG('ex.${i}.s.${j}',this,'k')"><i>kg</i></div><div class=u><input data-u=l placeholder=lb value="${e(s.l)}" oninput="KG('ex.${i}.s.${j}',this,'l')"><i>lb</i></div><div class=u><input placeholder=reps value="${e(s.r)}" oninput="S('ex.${i}.s.${j}.r',this.value)"><i>reps</i></div><button onclick="del('ex.${i}.s',${j})">✕</button><input class=n placeholder="How it felt" value="${e(s.n)}" oninput="S('ex.${i}.s.${j}.n',this.value)"></div>`).join('')+
+  `<button onclick="addSet(${i})">+ Set</button></div>`).join('')+`<div class=ex><button class=p onclick="add('ex',{n:'',s:[{k:'',l:'',r:'',n:''}]})">+ Exercise</button></div>`);
+ h+=card('Reflection',[['d','How was the day?'],['w','How was the workout?'],['p','Physique notes']].map(([k,l])=>`<div class=mu>${l}</div><textarea oninput="S('ref.${k}',this.value)">${e(day.ref[k])}</textarea>`).join('')+
+  `<div class=ph>${day.ph.map(id=>`<img data-id="${id}" onclick="if(confirm_(this))rmPh('${id}')">`).join('')}</div><label><div style="margin-top:8px"><input type=file accept="image/*" onchange="addPh(this)" style="width:100%"></div></label><div class=mu>Tap a photo twice to remove it.</div>`);
+ return h}
+let rmArm=null;function confirm_(el){if(rmArm===el)return true;rmArm=el;el.style.opacity=.4;return false}
+function tot(){const T=day.food.reduce((a,f)=>{for(const k of 'kpcf')a[k]+=+f[k]||0;return a},{k:0,p:0,c:0,f:0});const t=$('#tot');if(t)t.innerHTML=`<span>${T.k} kcal</span><span>P ${T.p}</span><span>C ${T.c}</span><span>F ${T.f}</span>`}
+function addSet(i){const l=day.ex[i].s.slice(-1)[0]||{};add('ex.'+i+'.s',{k:l.k||'',l:l.l||'',r:l.r||'',n:''})}
+function loadGo(){const g=cfg.go[new Date(cur+'T12:00').getDay()]||{};if(!day.wu)day.wu=g.w||'';
+ (g.l||'').split('\n').filter(x=>x.trim()).forEach(L=>{const m=L.match(/^(.*?)\s*(\d+)\s*[x×]\s*(\d+)/i);
+ day.ex.push(m?{n:m[1],s:Array.from({length:+m[2]},()=>({k:'',l:'',r:m[3],n:''}))}:{n:L.trim(),s:[{k:'',l:'',r:'',n:''}]})});save();draw()}
+function addPh(el){const f=el.files[0];if(!f)return;const im=new Image();im.onload=()=>{const s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+ const id=cur+'-'+Date.now();const u=c.toDataURL('image/jpeg',.65);idb('put',id,u);if(DB)DB.doc(dp('lists/p/'+id)).set({s:u}).catch(()=>st('⚠ Photo not synced'));day.ph.push(id);save();draw()};im.src=URL.createObjectURL(f)}
+const pget=id=>idb('get',id).then(s=>s||(DB?DB.doc(dp('lists/p/'+id)).get().then(r=>{const v=r.exists?r.data().s:null;if(v)idb('put',id,v);return v}):null)).catch(()=>null);
+function rmPh(id){idb('del',id);if(DB)DB.doc(dp('lists/p/'+id)).delete().catch(()=>{});day.ph=day.ph.filter(x=>x!=id);save();draw()}
+let dbp=new Promise(r=>{try{const q=indexedDB.open('trk',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(x){r(null)}});
+const idb=(m,k,v)=>dbp.then(d=>d&&new Promise(r=>{const s=d.transaction('p',m=='get'?'readonly':'readwrite').objectStore('p'),q=m=='get'?s.get(k):m=='put'?s.put(v,k):s.delete(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()}));
+
+function hist(){
+ const L={};Object.keys(localStorage).filter(k=>k.startsWith('d:')).forEach(k=>L[dk(k.slice(2))]=sum(norm(ld(k))));
+ const m=Object.assign(L,idx),rows=Object.keys(m).sort().reverse().map(k=>({d:`${k.slice(1,5)}-${k.slice(5,7)}-${k.slice(7)}`,v:m[k]}));
+ const pts=rows.filter(r=>+r.v[0]).reverse().slice(-60);let ch='';
+ if(pts.length>1){const v=pts.map(p=>+p.v[0]),mn=Math.min(...v),mx=Math.max(...v),R=mx-mn||1;
+  ch=`<svg viewBox="0 0 300 90" style="width:100%"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${v.map((y,i)=>`${5+i*290/(v.length-1)},${80-(y-mn)/R*70}`).join(' ')}"/></svg><div class=mu>${mn} – ${mx} kg, last ${v.length} weigh-ins</div>`}
+ return card('Weight trend',ch||'<span class=mu>Log 2+ weights to see a trend.</span>')+card('All days',rows.map(r=>`<div class=hi onclick="tab='t';go('${r.d}');nav()"><b>${r.d}</b><span class=mu>${r.v[0]?r.v[0]+'kg ':''}${r.v[1]?r.v[1]+'kcal ':''}${r.v[2]?r.v[2]+' lifts':''}</span></div>`).join('')||'<span class=mu>Nothing logged yet.</span>')}
+
+let mv=null;const PCOL={Bulk:'#2e9b5a',Cut:'#e0762b',Maintenance:'#2f6fed'};
+const openM=ym=>{mv=ym;draw();scrollTo(0,0)};
+function shiftM(n){const[Y,M]=mv.split('-').map(Number),d=new Date(Y,M-1+n,1);mv=d.getFullYear()+'-'+pad(d.getMonth()+1);draw()}
+function monthView(){
+ const[Y,M]=mv.split('-').map(Number),dn=new Date(Y,M,0).getDate(),off=new Date(Y,M-1,1).getDay(),T=today(),L={};
+ Object.keys(localStorage).filter(k=>k.startsWith('d:'+mv)).forEach(k=>L[dk(k.slice(2))]=sum(norm(ld(k))));
+ const m=Object.assign(L,idx),kg=[],kc=[];let cells='<div></div>'.repeat(off),wo=0,lg=0;
+ for(let d=1;d<=dn;d++){const ds=`${mv}-${pad(d)}`,ph=phaseOn(ds),v=m[dk(ds)];
+  if(v){lg++;if(+v[0])kg.push(+v[0]);if(+v[1])kc.push(+v[1]);if(v[2]>0)wo++}
+  cells+=`<div onclick="tab='t';go('${ds}');nav()" style="min-height:58px;border-radius:8px;padding:4px;cursor:pointer;background:${ph?PCOL[ph.t]+'33':'var(--bg)'};${ds==T?'box-shadow:0 0 0 2px var(--ac);':''}"><div style="font-weight:${ds==T?700:500}">${d}</div>${v&&v[2]>0?'<div style="font-size:11px">🏋️</div>':''}${v&&+v[0]?`<div class=mu style="font-size:10px">${v[0]}kg</div>`:''}</div>`}
+ const av=a=>a.reduce((x,y)=>x+y,0)/a.length,last=`${mv}-${pad(dn)}`,ps=cfg.ph.filter(h=>h.s<=last&&(!h.e||h.e>=mv+'-01')),prs=cfg.pr.filter(p=>p.d.startsWith(mv));
+ return `<div class=c><div class=r><button onclick="mv=null;draw()">‹ Year</button><span class=g style="text-align:center;font-weight:700">${new Date(Y,M-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}</span><button onclick="shiftM(-1)">‹</button><button onclick="shiftM(1)">›</button></div>
+ <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;margin-top:6px"><div class=mu>S</div><div class=mu>M</div><div class=mu>T</div><div class=mu>W</div><div class=mu>T</div><div class=mu>F</div><div class=mu>S</div>${cells}</div><div class=mu style="margin-top:6px">Tap a day to open it. Shading = phase.</div></div>`+
+ card('Month summary',(ps.map(h=>`<div class=r><span class="tag ${h.t}">${h.t}</span><span class=mu>${fd(h.s)} → ${h.e?fd(h.e):'ongoing'}</span></div>`).join('')||'<span class=mu>No phase this month.</span>')+
+  `<div class=tot><span>Days logged</span><span>${lg}</span></div><div class=tot><span>Workouts</span><span>${wo}</span></div>`+
+  (kg.length?`<div class=tot><span>Avg weight</span><span>${av(kg).toFixed(1)} kg / ${(av(kg)*K).toFixed(1)} lb</span></div>`:'')+
+  (kc.length?`<div class=tot><span>Avg calories</span><span>${Math.round(av(kc))}</span></div>`:''))+
+ (prs.length?card('PRs this month',prs.map(p=>`<div class=r><span class=g><b>${e(p.x)}</b> ${e(p.k)} kg / ${e(p.l||(p.k*K).toFixed(1))} lb × ${e(p.r)}<br><span class=mu>${fd(p.d)}</span></span></div>`).join('')):'')}
+function phases(){if(mv)return monthView();
+ const Y=+cur.slice(0,4);let m='';const PC={Bulk:'#2e9b5a',Cut:'#e0762b',Maintenance:'#2f6fed'},T0=today().slice(0,7);for(let i=0;i<12;i++){const ym=`${Y}-${pad(i+1)}`,a=phaseOn(ym+'-01'),z=phaseOn(ym+'-'+pad(new Date(Y,i+1,0).getDate())),p=a||phaseOn(ym+'-15')||z;
+  const bg=a&&z&&a!==z?`linear-gradient(90deg,${PC[a.t]} 50%,${PC[z.t]} 50%)`:p?PC[p.t]:'';
+  m+=`<div onclick="openM('${ym}')" style="cursor:pointer;${bg?'background:'+bg+';':''}${ym==T0?'box-shadow:0 0 0 2px var(--tx);font-weight:700':''}">${MN[i]}</div>`}
+ const ci=cfg.ph.findIndex(h=>h.s<=cur&&(!h.e||cur<=h.e)),sel=prSel==null?(ci>=0?String(ci):'all'):prSel,prs=cfg.pr.map((p,i)=>({p,i})).filter(o=>sel=='all'||prPhase(o.p)==+sel);
+ return card('Year '+Y,`<div class=mo>${m}</div><div class=mu><span style="color:#2e9b5a">●</span> Bulk &nbsp;<span style="color:#2f6fed">●</span> Maintenance &nbsp;<span style="color:#e0762b">●</span> Cut &nbsp;· outlined = this month</div>`)+card('Fitness phases',cfg.ph.map((p,i)=>`<div class=ex><div class=r><span class="tag ${p.t}">${p.t}</span><span class=mu>${fd(p.s)} → ${p.e?fd(p.e):'ongoing'}</span><span class=g></span><button onclick="del('ph',${i},1)">✕</button></div><textarea placeholder="Notes / rules" oninput="C('ph.${i}.n',this.value)">${e(p.n)}</textarea></div>`).join('')+
+  `<div class=ex><div class=r><select id=pt><option>Bulk<option>Maintenance<option>Cut</select><input type=date id=ps value="${cur}"><input type=date id=pe></div><button class=p onclick="addPhase()">+ Add phase</button></div>`)+
+ card('Personal records',`<select style="width:100%;margin-bottom:6px" onchange="prSel=this.value;draw()"><option value=all ${sel=='all'?'selected':''}>All phases</option>${cfg.ph.map((h,i)=>`<option value=${i} ${sel==i?'selected':''}>${h.t} · ${fd(h.s)}</option>`).join('')}</select>`+
+  (prs.map(({p,i})=>`<div class=r><span class=g><b>${e(p.x)}</b> ${e(p.k)} kg / ${e(p.l||(p.k*K).toFixed(1))} lb × ${e(p.r)}<br><span class=mu>${fd(p.d)}${sel=='all'&&prPhase(p)>=0?' · '+cfg.ph[prPhase(p)].t:''}</span></span><button onclick="del('pr',${i},1)">✕</button></div>`).join('')||'<span class=mu>No PRs in this phase yet.</span>')+
+  `<div class=ex><input id=px placeholder=Exercise style="width:100%"><div class=r><div class=u><input id=pk type=number inputmode=decimal oninput="prc('k')"><i>kg</i></div><div class=u><input id=pl type=number inputmode=decimal oninput="prc('l')"><i>lb</i></div><div class=u><input id=pr type=number><i>reps</i></div></div><div class=r><input type=date id=pd value="${cur}"></div><div class=mu>A PR belongs to the phase covering its date.</div><button class=p onclick="addPR()">+ Add PR</button></div>`)}
+const prPhase=p=>cfg.ph.findIndex(h=>h.s<=p.d&&(!h.e||p.d<=h.e));
+function prc(u){const a=$('#pk'),b=$('#pl'),v=parseFloat((u=='k'?a:b).value);(u=='k'?b:a).value=isNaN(v)?'':(u=='k'?v*K:v/K).toFixed(1)}
+function addPhase(){cfg.ph.push({t:$('#pt').value,s:$('#ps').value,e:$('#pe').value,n:''});cfg.ph.sort((a,b)=>a.s<b.s?-1:1);csave();draw()}
+function addPR(){if(!$('#px').value)return;const o={x:$('#px').value,k:$('#pk').value,l:$('#pl').value,r:$('#pr').value,d:$('#pd').value||cur};cfg.pr.unshift(o);const ix=prPhase(o);prSel=ix>=0?String(ix):'all';csave();draw()}
+
+const foodImp=()=>card('Import foods (CSV)',`<div class=mu>Columns: name, kcal, protein, carbs, fat, barcode (optional). A header row is optional. Imported foods appear in food search and the scanner.</div><div class=mu id=fc>${(cfg.foods||[]).length} saved foods</div><textarea id=fcsv placeholder="Quest Chocolate Chip bar,190,21,22,8,0722252601505"></textarea><input type=file accept=".csv,text/csv,text/plain" onchange="fFile(this)" style="width:100%"><div class=r><button class=p onclick="fImp()">Import</button><button onclick="fClr(this)">Delete all</button></div><div class=mu id=fm></div>`);
+function fFile(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#fcsv').value=r.result};r.readAsText(f)}
+function csvRows(t){return t.split(/\r?\n/).filter(l=>l.trim()).map(l=>{const o=[];let c='',q=false;for(const ch of l){if(ch=='"')q=!q;else if(ch==','&&!q){o.push(c.trim());c=''}else c+=ch}o.push(c.trim());return o})}
+function fImp(){const rows=csvRows($('#fcsv').value),m=$('#fm');if(!rows.length){m.textContent='Nothing to import.';return}
+ let ix={n:0,k:1,p:2,c:3,f:4,b:5};const h=rows[0];
+ if(isNaN(parseFloat(h[1]))){const g=(...a)=>h.findIndex(x=>a.includes(x.toLowerCase()));ix={n:g('name','food'),k:g('kcal','calories','cal'),p:g('protein','p'),c:g('carbs','carbohydrates','c'),f:g('fat','f'),b:g('barcode','upc','b')};rows.shift();if(ix.n<0){m.textContent='Header needs a "name" column.';return}}
+ const L=cfg.foods=cfg.foods||[];let a=0,u=0;
+ rows.forEach(r=>{const n=r[ix.n];if(!n)return;const v={n,k:+r[ix.k]||0,p:+r[ix.p]||0,c:+r[ix.c]||0,f:+r[ix.f]||0},b=ix.b>=0?String(r[ix.b]||'').replace(/[^\w-]/g,''):'';if(b)v.b=b;
+  const o=L.find(x=>b?x.b==b:(x.n==n&&!x.b));o?(Object.assign(o,v),u++):(L.push(v),a++)});
+ if(JSON.stringify(cfg).length>230000){L.splice(L.length-a,a);m.textContent='Too many foods (limit about 2,000). Import a smaller list.';return}
+ csave();$('#fcsv').value='';$('#fc').textContent=L.length+' saved foods';m.textContent=`Added ${a}, updated ${u}.`}
+function fClr(b){if(b.dataset.a){cfg.foods=[];csave();$('#fc').textContent='0 saved foods';b.textContent='Delete all';delete b.dataset.a}else{b.dataset.a=1;b.textContent='Tap again to confirm'}}
+function setup(){
+ const D=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ return card('Go-to workouts (a guide, not a rule)',[1,2,3,4,5,6,0].map(d=>{const g=cfg.go[d]||(cfg.go[d]={w:'',l:''});return `<div class=ex><b>${D[d]}</b><textarea placeholder="Warmup" oninput="C('go.${d}.w',this.value)">${e(g.w)}</textarea><textarea placeholder="Lifts, one per line (e.g. Bench Press 4x8)" oninput="C('go.${d}.l',this.value)">${e(g.l)}</textarea></div>`}).join(''))+
+ card('Morning checklist',cfg.chk.map((c,i)=>`<div class=r><input value="${e(c)}" oninput="C('chk.${i}',this.value)"><button onclick="del('chk',${i},1)">✕</button></div>`).join('')+`<button onclick="cfg.chk.push('');csave();draw()">+ Item</button>`)+
+ acct()+foodImp()+card('Backup (photos not included — your data also syncs to your account)',`<div class=r><button onclick="ex_()">Export</button><button class=p onclick="im_()">Import</button></div><textarea id=bk placeholder="Export fills this box. Paste a backup here to import."></textarea>`)}
+function ex_(){const o={cfg};Object.keys(localStorage).filter(k=>k.startsWith('d:')).forEach(k=>o[k]=ld(k));$('#bk').value=JSON.stringify(o)}
+function im_(){try{const o=JSON.parse($('#bk').value);for(const k in o)sv(k,o[k]);cfg=Object.assign(cfg,o.cfg);csave();(DB&&cfgOK?pushAll():Promise.resolve()).then(()=>go(cur));$('#bk').value='Imported.'}catch(x){$('#bk').value='Invalid backup.'}}
+
+function nav(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));draw()}
+function draw(){$('#v').innerHTML={t:today_,h:hist,p:phases,g:setup}[tab]();tot();
+ document.querySelectorAll('img[data-id]').forEach(im=>pget(im.dataset.id).then(s=>{if(s)im.src=s}))}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;mv=null;nav();scrollTo(0,0)});
+init();
+</script></body></html>
