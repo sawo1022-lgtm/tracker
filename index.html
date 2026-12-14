@@ -30,6 +30,11 @@ button{cursor:pointer;background:var(--card)}button.p{background:var(--ac);color
 .r .u{flex:1}.r .u input{width:100%;flex:none}
 .dd{border:1px solid var(--bd);border-radius:9px;margin-top:4px;overflow:hidden}.dd div{padding:9px;border-top:1px solid var(--bd);cursor:pointer;font-size:14px}.dd div:first-child{border-top:0}
 #sc{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:50;display:none;padding:16px;overflow:auto}#sc>div{max-width:420px;margin:0 auto}
+#tot{display:block;margin-top:10px;padding:12px;border-radius:12px;background:var(--bg);font-weight:400}
+#tot .kc{text-align:center}#tot .kc b{font-size:32px;font-weight:700}#tot .kc span{margin-left:6px;color:var(--mu);font-size:13px}
+#tot .mc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;text-align:center}
+#tot .mc div{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 4px}#tot .mc b{display:block;font-size:18px}
+#tot .mc span{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}#tot .sb{text-align:center;margin-top:8px;font-size:12px;color:var(--mu)}
 </style></head><body><div id="st" class="mu" style="text-align:center;padding:6px">Connecting…</div><div id="lg" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:60;padding:24px;overflow:auto"><div style="max-width:360px;margin:40px auto"><h2 style="margin:0 0 4px">Daily Tracker</h2><div class=mu style="margin-bottom:14px">Sign in to sync your data</div><input id=em type=email autocomplete=username placeholder=Email style="width:100%;margin:4px 0"><input id=pw type=password autocomplete=current-password placeholder=Password style="width:100%;margin:4px 0"><button class=p style="width:100%;margin-top:8px" onclick="signIn()">Sign in</button><div id=lm class=mu style="margin-top:10px"></div></div></div><div id="v"></div><div id="sc"></div>
 <div class="nav"><button data-t="t">Today</button><button data-t="h">History</button><button data-t="p">Phases</button><button data-t="g">Go-To</button></div>
 <script src="config.js"></script>
@@ -171,7 +176,10 @@ function today_(){
   `<div class=ph>${day.ph.map(id=>`<img data-id="${id}" onclick="if(confirm_(this))rmPh('${id}')">`).join('')}</div><label><div style="margin-top:8px"><input type=file accept="image/*" onchange="addPh(this)" style="width:100%"></div></label><div class=mu>Tap a photo twice to remove it.</div>`);
  return h}
 let rmArm=null;function confirm_(el){if(rmArm===el)return true;rmArm=el;el.style.opacity=.4;return false}
-function tot(){const T=day.food.reduce((a,f)=>{for(const k of 'kpcf')a[k]+=+f[k]||0;return a},{k:0,p:0,c:0,f:0});const t=$('#tot');if(t)t.innerHTML=`<span>${T.k} kcal</span><span>P ${T.p}</span><span>C ${T.c}</span><span>F ${T.f}</span>`}
+function tot(){const t=$('#tot');if(!t)return;if(!day.food.length){t.style.display='none';return}t.style.display='block';
+ const T={k:0,p:0,c:0,f:0},M={};day.food.forEach(f=>{for(const k of 'kpcf')T[k]+=+f[k]||0;M[f.m||'Other']=(M[f.m||'Other']||0)+(+f.k||0)});
+ const r=n=>Math.round(n*10)/10,sub=['Pre-workout','Post-workout','Other'].filter(m=>M[m]).map(m=>`${m.replace('-workout','')} ${Math.round(M[m]).toLocaleString()}`).join(' · ');
+ t.innerHTML=`<div class=kc><b>${Math.round(T.k).toLocaleString()}</b><span>kcal today</span></div><div class=mc><div><b>${r(T.p)}g</b><span>Protein</span></div><div><b>${r(T.c)}g</b><span>Carbs</span></div><div><b>${r(T.f)}g</b><span>Fat</span></div></div>${sub?`<div class=sb>${sub}</div>`:''}`}
 function addSet(i){const l=day.ex[i].s.slice(-1)[0]||{};add('ex.'+i+'.s',{k:l.k||'',l:l.l||'',r:l.r||'',n:''})}
 function loadGo(){const g=cfg.go[new Date(cur+'T12:00').getDay()]||{};if(!day.wu)day.wu=g.w||'';
  (g.l||'').split('\n').filter(x=>x.trim()).forEach(L=>{const m=L.match(/^(.*?)\s*(\d+)\s*[x×]\s*(\d+)/i);
