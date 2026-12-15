@@ -45,7 +45,7 @@ const e=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').rep
 function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(x){return null}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const norm=d=>Object.assign({bw:{k:'',l:''},wake:'',chk:{},sup:[],food:[],wu:'',ex:[],ref:{d:'',w:'',p:''},sch:[],ph:[]},d||{});
+const norm=d=>Object.assign({bw:{k:'',l:''},wake:'',plan:'',chk:{},sup:[],food:[],wu:'',ex:[],ref:{d:'',w:'',p:''},sch:[],ph:[]},d||{});
 let cur=today(),tab='t',day=norm(ld('d:'+cur)),uid=null,DB=null,idx={},idxOK=false,cfgOK=false,ok=false,touched=false,tmr=null,pend={},sb=null,email='',dirty=ld('dirty')||{};
 let cfg=Object.assign({chk:['Pee / poop','Weigh myself','Pray / reflect','Take creatine / medication','Organize room / make bed'],go:{},ph:[],pr:[]},ld('cfg')||{});
 const st=t=>{const x=$('#st');if(x)x.textContent=t};
@@ -162,12 +162,15 @@ function gotCode(c){c=String(c||'').replace(/[^\w-]/g,'');if(!c)return;const f=(
  if(off){closeSc();(cfg.foods=cfg.foods||[]).push({b:c,n:off.n,k:off.k,p:off.p,c:off.c,f:off.f});csave();add('food',{m:'Other',n:off.n,k:off.k,p:off.p,c:off.c,f:off.f});return}
  const o=$('#sc');o.style.display='block';o.innerHTML=`<div><div class=c><b>New barcode ${c}</b><div class=mu>Enter it once from the label. It's remembered next time.</div><input id=nn placeholder="Food name" style="width:100%;margin:6px 0"><div class=r><input id=nk placeholder=kcal inputmode=decimal><input id=np placeholder=P inputmode=decimal><input id=nc placeholder=C inputmode=decimal><input id=nf placeholder=F inputmode=decimal></div><div class=r><button class=p onclick="saveBc('${c}')">Save & add</button><button onclick="closeSc()">Cancel</button></div></div></div>`})}
 function saveBc(c){const v={b:c,n:$('#nn').value||'Food '+c,k:+$('#nk').value||0,p:+$('#np').value||0,c:+$('#nc').value||0,f:+$('#nf').value||0};(cfg.foods=cfg.foods||[]).push(v);csave();closeSc();add('food',{m:'Other',n:v.n,k:v.k,p:v.p,c:v.c,f:v.f})}
+const grow=el=>{el.style.height='auto';el.style.height=Math.max(120,el.scrollHeight)+'px'};
+function copyPlan(){const d=new Date(cur+'T12:00');d.setDate(d.getDate()-1);const y=ld('d:'+d.toISOString().slice(0,10));if(y&&y.plan){day.plan=y.plan;save();draw()}else st('No plan saved for yesterday on this device')}
 function today_(){
  const ph=phaseOn(cur),dow=new Date(cur+'T12:00').getDay(),g=cfg.go[dow]||{};
  let h=`<div class=c><div style="font-size:22px;font-weight:700">${new Date(cur+'T12:00').toLocaleDateString('en-US',{weekday:'long'})}</div><div class=r><button onclick="shift(-1)">‹</button><input type=date class=g value="${cur}" onchange="go(this.value)"><button onclick="shift(1)">›</button></div>
  ${ph?`<span class="tag ${ph.t}">${ph.t}</span> <span class=mu>${e(ph.n).slice(0,120)}</span>`:'<span class=mu>No phase set (see Phases tab)</span>'}</div>`;
  h+=card('Morning routine',cfg.chk.map((c,i)=>`<label class=chk><input type=checkbox ${day.chk[i]?'checked':''} onchange="S('chk.${i}',this.checked)">${e(c)}</label>`).join(''));
  h+=card('Weight',wInp('bw',day.bw));
+ h+=card('Daily plan',`<textarea class=plan placeholder="Type your plan for the day, in any format…" oninput="S('plan',this.value);grow(this)" style="min-height:120px">${e(day.plan)}</textarea><button onclick="copyPlan()">Copy yesterday's plan</button>`);
  h+=card('Schedule',`<div class=r><span class=mu>Woke up</span><input type=time value="${e(day.wake)}" oninput="S('wake',this.value)"></div>`+
   day.sch.map((s,i)=>`<div class=r><input type=time style="flex:0 0 105px" value="${e(s.t)}" oninput="S('sch.${i}.t',this.value)"><input value="${e(s.n)}" placeholder="What I did" oninput="S('sch.${i}.n',this.value)"><button onclick="del('sch',${i})">✕</button></div>`).join('')+
   `<button onclick="add('sch',{t:'',n:''})">+ Add</button>`);
@@ -262,7 +265,7 @@ function ex_(){const o={cfg};Object.keys(localStorage).filter(k=>k.startsWith('d
 function im_(){try{const o=JSON.parse($('#bk').value);for(const k in o)sv(k,o[k]);cfg=Object.assign(cfg,o.cfg);csave();(DB&&cfgOK?pushAll():Promise.resolve()).then(()=>go(cur));$('#bk').value='Imported.'}catch(x){$('#bk').value='Invalid backup.'}}
 
 function nav(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));draw()}
-function draw(){$('#v').innerHTML={t:today_,h:hist,p:phases,g:setup}[tab]();tot();
+function draw(){$('#v').innerHTML={t:today_,h:hist,p:phases,g:setup}[tab]();tot();document.querySelectorAll('.plan').forEach(grow);
  document.querySelectorAll('img[data-id]').forEach(im=>pget(im.dataset.id).then(s=>{if(s)im.src=s}))}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;mv=null;nav();scrollTo(0,0)});
 init();
